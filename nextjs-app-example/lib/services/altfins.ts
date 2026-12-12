@@ -8,6 +8,9 @@ import { callApi } from './api';
 
 const ALTFINS_API_BASE = 'https://altfins.com/api/v2/public';
 
+export const assetTypes = ['CRYPTO', 'STOCKS', 'FOREX'] as const;
+export type AssetType = typeof assetTypes[number];
+
 export interface SignalKey {
   [key: string]: unknown;
 }
@@ -23,12 +26,13 @@ export interface SignalFeedResponse<T = unknown> {
  * Payload for Screener Search
  */
 export interface ScreenerPayload {
+  assetType?: AssetType;
   displayType: string[];
   numericFilterType?: string;
   gteFilter?: number;
   signalFilterType?: string;
   signalFilterValue?: string;
-  minimumMarketCapValue: number;
+  minimumMarketCapValue?: number;
   crossAnalyticFilterType?: string;
   crossAnalyticFilterValue?: string;
   crossLookBackIntervals?: number;
@@ -81,9 +85,10 @@ export interface ScreenerAdditionalData {
 }
 
 export interface ScreenerItem {
+  assetType: AssetType;
   symbol: string;
   name: string;
-  lastPrice: string;
+  lastPrice: string | null;
   additionalData: ScreenerAdditionalData;
 }
 
@@ -97,7 +102,8 @@ export interface ScreenerResponse {
 
 export interface SignalSearchPayload {
   signals: string[];
-  trend: string;
+  assetType?: AssetType;
+  signalDirection: 'BULLISH' | 'BEARISH';
   fromDate: string;
   toDate: string;
   symbols?: string[];
@@ -136,7 +142,9 @@ export class AltfinsService {
     sort?: string
   ): Promise<SignalFeedResponse<ScreenerResponse>> {
     let endpoint = 'screener-data/search-requests';
+    const { assetType, ...body } = payload;
     const params = new URLSearchParams();
+    if (assetType) params.append('assetType', assetType);
 
     if (page !== undefined) params.append('page', page.toString());
     if (size !== undefined) params.append('size', size.toString());
@@ -147,7 +155,7 @@ export class AltfinsService {
       endpoint += `?${queryString}`;
     }
 
-    return this.callEndpoint<ScreenerResponse>(endpoint, 'POST', payload);
+    return this.callEndpoint<ScreenerResponse>(endpoint, 'POST', body);
   }
 
   /**
@@ -160,7 +168,9 @@ export class AltfinsService {
     sort?: string
   ): Promise<SignalFeedResponse<unknown>> {
     let endpoint = 'signals-feed/search-requests';
+    const { assetType, ...body } = payload;
     const params = new URLSearchParams();
+    if (assetType) params.append('assetType', assetType);
 
     if (page !== undefined) params.append('page', page.toString());
     if (size !== undefined) params.append('size', size.toString());
@@ -171,7 +181,7 @@ export class AltfinsService {
       endpoint += `?${queryString}`;
     }
 
-    return this.callEndpoint<unknown>(endpoint, 'POST', payload);
+    return this.callEndpoint<unknown>(endpoint, 'POST', body);
   }
 
   /**

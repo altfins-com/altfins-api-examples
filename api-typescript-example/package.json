@@ -9,7 +9,7 @@
     "start": "ts-node src/runner.ts",
     "dev": "ts-node-dev --respawn src/examples.ts",
     "lint": "eslint src/**/*.ts",
-    "test": "jest"
+    "test": "node --test --test-concurrency=1 -r ts-node/register test/client.test.cjs"
   },
   "keywords": [
     "altfins",

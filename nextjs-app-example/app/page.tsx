@@ -11,7 +11,7 @@ export default function Home() {
             Altfins API Explorer
           </h1>
           <p className="text-lg text-zinc-600 dark:text-zinc-400 max-w-2xl">
-            Explore cryptocurrency market data, screener results, and trading signals using the Altfins API.
+            Screen crypto, stocks and forex pairs and review trading signals from the altFINS API.
           </p>
         </header>
 

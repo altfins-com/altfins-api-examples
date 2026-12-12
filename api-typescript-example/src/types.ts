@@ -1,8 +1,8 @@
 /**
  * altFINS API TypeScript Types
  * 
- * This file contains all type definitions for the altFINS Public API v2.
- * Documentation: https://altfins.com/crypto-market-and-analytical-data-api2/documentation/api/public-api
+ * Type definitions for the altFINS Public API v2 examples.
+ * Documentation: https://altfins.com/crypto-market-and-analytical-data-api/documentation/api/public-api
  */
 
 // ============================================================================
@@ -68,12 +68,17 @@ export interface SortInfo {
   descending: boolean;
 }
 
+export type AssetType = 'CRYPTO' | 'STOCKS' | 'FOREX';
+export type AssetFilter = AssetType | AssetType[];
+
 /**
  * Symbol information
  */
 export interface Symbol {
+  symbol: string;
   name: string;
-  friendlyName: string;
+  assetType: AssetType;
+  platforms?: Record<string, string>;
 }
 
 /**
@@ -81,7 +86,7 @@ export interface Symbol {
  */
 export interface ValueType {
   id: string;
-  friendlyName: string;
+  name: string;
 }
 
 /**
@@ -89,8 +94,7 @@ export interface ValueType {
  */
 export interface AnalyticType {
   id: string;
-  friendlyName: string;
-  isNumerical: boolean;
+  name: string;
 }
 
 // ============================================================================
@@ -161,16 +165,24 @@ export interface ScreenerDataRequest {
   symbols?: string[];
   timeInterval?: TimeInterval;
   displayType?: ScreenerDisplayType[];
-  numericFilterType?: string;
-  gteFilter?: number;
-  lteFilter?: number;
-  signalFilterType?: SignalFilterType;
-  signalFilterValue?: SignalFilterValue;
-  crossAnalyticFilterType?: string;
-  crossAnalyticFilterValue?: CrossAnalyticFilterValue;
-  crossLookBackIntervals?: string;
-  candlestickPatternFilterType?: string;
-  candlestickLookBackIntervals?: string;
+  numericFilters?: {
+    numericFilterType: string;
+    gteFilter?: number;
+    lteFilter?: number;
+  }[];
+  signalFilters?: {
+    signalFilterType: SignalFilterType;
+    signalFilterValue: SignalFilterValue;
+  }[];
+  crossAnalyticFilters?: {
+    crossAnalyticFilterType: string;
+    crossAnalyticFilterValue: CrossAnalyticFilterValue;
+    crossLookBackIntervals?: number;
+  }[];
+  candlestickPatternFilters?: {
+    candlestickPatternFilterType: string;
+    candlestickLookBackIntervals?: number;
+  }[];
   minimumMarketCapValue?: number;
 }
 
@@ -180,8 +192,9 @@ export interface ScreenerDataRequest {
 export interface ScreenerDataItem {
   symbol: string;
   name: string;
-  timeInterval: TimeInterval;
-  additionalData: Record<string, number | string>;
+  assetType: AssetType;
+  lastPrice: string | null;
+  additionalData: Record<string, number | string | null>;
 }
 
 // ============================================================================
@@ -189,9 +202,10 @@ export interface ScreenerDataItem {
 // ============================================================================
 
 /**
- * OHLC snapshot request body
+ * OHLC snapshot query parameters
  */
 export interface OhlcSnapshotRequest {
+  assetType?: AssetFilter;
   symbols?: string[];
   timeInterval?: TimeInterval;
 }
@@ -201,6 +215,8 @@ export interface OhlcSnapshotRequest {
  */
 export interface OhlcData {
   symbol: string;
+  name: string;
+  assetType: AssetType;
   time: string;
   open: string;
   high: string;
@@ -229,19 +245,32 @@ export interface OhlcHistoryRequest {
 export interface AnalyticsSearchRequest {
   symbol: string;
   timeInterval?: TimeInterval;
-  analyticsType: string;
+  analyticsType: string | string[];
   from?: string;
   to?: string;
 }
 
-/**
- * Analytics data item
- */
+export interface SupportResistanceLevel {
+  slot: number;
+  price: string | null;
+  cross: string;
+}
+
+export interface AnalyticsValue extends AnalyticType {
+  value?: string;
+  rawValue?: string;
+  candleEnd?: string;
+  supports?: SupportResistanceLevel[];
+  resistances?: SupportResistanceLevel[];
+}
+
+/** One row per completed candle, in the requested indicator order. */
 export interface AnalyticsDataItem {
   symbol: string;
+  name: string;
+  assetType: AssetType;
   time: string;
-  value: number | string;
-  analyticsType: string;
+  analytics: AnalyticsValue[];
 }
 
 // ============================================================================
@@ -274,6 +303,8 @@ export interface TechnicalAnalysisItem {
 export interface SignalsFeedRequest {
   symbols?: string[];
   signals?: string[];
+  signalDirection?: TrendDirection;
+  /** @deprecated Use signalDirection. */
   direction?: TrendDirection;
   fromDate?: string;
   toDate?: string;
@@ -297,8 +328,19 @@ export interface SignalDataItem {
   symbol: string;
   signalKey: string;
   signalName: string;
-  direction: TrendDirection;
+  assetType: AssetType;
+  symbolName: string;
+  direction?: TrendDirection;
+  bullish?: boolean;
   timestamp: string;
+  lastPrice: string | null;
+  marketCap: string | null;
+  priceChange: string | null;
+  eventDetails?: {
+    kind: 'STANDARD' | 'SUPPORT_RESISTANCE';
+    signalPrice?: string;
+    levels?: { side: 'SUPPORT' | 'RESISTANCE'; price: string }[];
+  };
 }
 
 // ============================================================================
@@ -337,6 +379,10 @@ export interface PaginationParams {
   page?: number;
   size?: number;
   sort?: string[];
+}
+
+export interface MarketQuery extends PaginationParams {
+  assetType?: AssetFilter;
 }
 
 /**

@@ -6,10 +6,10 @@ import { client } from '../api-client';
 // ============================================================================
 
 /**
- * Example: Get RSI history for Bitcoin
+ * Example: Get several indicators per Bitcoin candle
  */
 export async function exampleAnalyticsRsi(): Promise<void> {
-    console.log('\n=== Example: RSI Analytics History ===\n');
+    console.log('\n=== Example: Analytics History ===\n');
 
     const toDate = new Date();
     const fromDate = new Date();
@@ -18,7 +18,7 @@ export async function exampleAnalyticsRsi(): Promise<void> {
     const request: AnalyticsSearchRequest = {
         symbol: 'BTC',
         timeInterval: 'DAILY',
-        analyticsType: 'RSI14',
+        analyticsType: ['RSI14', 'CD_HAMMER', 'SUPPORT_RESISTANCE'],
         from: fromDate.toISOString(),
         to: toDate.toISOString(),
     };
@@ -29,10 +29,17 @@ export async function exampleAnalyticsRsi(): Promise<void> {
             size: 14,
         });
 
-        console.log('Bitcoin RSI(14) History:');
+        console.log('Bitcoin indicator history:');
         response.content.forEach((item) => {
             const date = new Date(item.time).toLocaleDateString();
-            console.log(`${date}: RSI = ${item.value}`);
+            console.log(date);
+            for (const indicator of item.analytics) {
+                if (indicator.candleEnd) {
+                    console.log(indicator.name, indicator.supports, indicator.resistances);
+                } else {
+                    console.log(indicator.name, indicator.value ?? 'unavailable', indicator.rawValue ?? '');
+                }
+            }
         });
     } catch (error) {
         console.error('Error:', error);
@@ -40,7 +47,7 @@ export async function exampleAnalyticsRsi(): Promise<void> {
 }
 
 /**
- * Example: Get SMA crossover data
+ * Example: Get a single SMA indicator
  */
 export async function exampleAnalyticsSma(): Promise<void> {
     console.log('\n=== Example: SMA Analytics ===\n');
@@ -64,7 +71,7 @@ export async function exampleAnalyticsSma(): Promise<void> {
         console.log('ETH SMA(50) History:');
         response.content.forEach((item) => {
             const date = new Date(item.time).toLocaleDateString();
-            console.log(`${date}: SMA50 = $${parseFloat(String(item.value)).toFixed(2)}`);
+            console.log(`${date}: SMA50 = ${item.analytics[0]?.value ?? 'unavailable'}`);
         });
     } catch (error) {
         console.error('Error:', error);
@@ -82,18 +89,8 @@ export async function exampleGetAnalyticTypes(): Promise<void> {
 
         console.log(`Found ${types.length} analytic types:\n`);
 
-        // Group by category
-        const numerical = types.filter(t => t.isNumerical);
-        const nonNumerical = types.filter(t => !t.isNumerical);
-
-        console.log('Numerical indicators:');
-        numerical.slice(0, 10).forEach((type) => {
-            console.log(`  ${type.id}: ${type.friendlyName}`);
-        });
-
-        console.log(`\nNon-numerical indicators:`);
-        nonNumerical.slice(0, 5).forEach((type) => {
-            console.log(`  ${type.id}: ${type.friendlyName}`);
+        types.slice(0, 10).forEach((type) => {
+            console.log(`  ${type.id}: ${type.name}`);
         });
     } catch (error) {
         console.error('Error:', error);

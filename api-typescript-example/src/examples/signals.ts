@@ -18,22 +18,26 @@ export async function exampleSignalsFeed(): Promise<void> {
     const request: SignalsFeedRequest = {
         symbols: ['BTC', 'SOL'],
         signals: [],
-        direction: 'BULLISH',
+        signalDirection: 'BULLISH',
         fromDate: fromDate.toISOString(),
         toDate: toDate.toISOString(),
     };
-    console.log(request);
     try {
         const response = await client.getSignalsFeed(request, {
             page: 0,
             size: 20,
+            assetType: 'CRYPTO',
         });
 
         console.log(`Found ${response.totalElements} bullish signals\n`);
 
         response.content.forEach((item) => {
             const date = new Date(item.timestamp).toLocaleDateString();
-            console.log(`${date} - ${item.symbol}: ${item.signalName} (${item.direction})`);
+            console.log(`${date} - ${item.symbol} (${item.assetType}): ${item.signalName}`);
+            console.log('At signal:', item.eventDetails?.signalPrice ?? '-', 'Current:', item.lastPrice ?? '-');
+            for (const level of item.eventDetails?.levels ?? []) {
+                console.log(level.side, level.price);
+            }
         });
     } catch (error) {
         console.error('Error:', error);

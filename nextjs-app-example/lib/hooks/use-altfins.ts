@@ -3,17 +3,24 @@
  * Calls Next.js API Route instead of calling external API directly
  */
 
-import type { SignalKey, SignalFeedResponse, ScreenerPayload, ScreenerResponse, ScreenerItem } from '../services/altfins';
+import type { SignalKey, SignalFeedResponse, ScreenerPayload, ScreenerResponse, ScreenerItem, SignalSearchPayload, AssetType } from '../services/altfins';
 
 export interface SignalItem {
     timestamp: string;
     signalKey: string;
     signalName: string;
     symbol: string;
-    lastPrice: string;
-    marketCap: string;
-    priceChange: string;
-    direction: string;
+    assetType: AssetType;
+    lastPrice: string | null;
+    marketCap: string | null;
+    priceChange: string | null;
+    direction?: 'BULLISH' | 'BEARISH';
+    bullish?: boolean;
+    eventDetails?: {
+        kind: 'STANDARD' | 'SUPPORT_RESISTANCE';
+        signalPrice?: string;
+        levels?: { side: 'SUPPORT' | 'RESISTANCE'; price: string }[];
+    };
     symbolName: string;
 }
 
@@ -26,7 +33,7 @@ export interface SignalsResponse {
 }
 
 // Re-export for convenience
-export type { SignalKey, SignalFeedResponse, ScreenerPayload, ScreenerResponse, ScreenerItem };
+export type { SignalKey, SignalFeedResponse, ScreenerPayload, ScreenerResponse, ScreenerItem, SignalSearchPayload, AssetType };
 
 /**
  * Gets signal keys from Altfins API via Next.js API Route
@@ -101,15 +108,6 @@ export async function searchScreenerData(
             error: `Error: ${errorMessage}`,
         };
     }
-}
-
-export interface SignalSearchPayload {
-    signals: string[];
-    trend: string;
-    fromDate: string;
-    toDate: string;
-    symbols?: string[];
-    [key: string]: unknown;
 }
 
 export async function searchSignals(

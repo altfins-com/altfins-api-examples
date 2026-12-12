@@ -4,7 +4,7 @@
  * This file contains comprehensive examples for all altFINS Public API v2 endpoints.
  * Each example demonstrates proper usage with TypeScript types.
  * 
- * Documentation: https://altfins.com/crypto-market-and-analytical-data-api2/documentation/api/public-api
+ * Documentation: https://altfins.com/crypto-market-and-analytical-data-api/documentation/api/public-api
  */
 
 import {

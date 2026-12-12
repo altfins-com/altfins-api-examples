@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { getSignalKeys, searchScreenerData, searchSignals, ScreenerPayload, ScreenerResponse, ScreenerItem, SignalSearchPayload, SignalsResponse, SignalItem } from '../hooks/use-altfins';
+import { getSignalKeys, searchScreenerData, searchSignals, ScreenerPayload, ScreenerResponse, ScreenerItem, SignalSearchPayload, SignalsResponse, SignalItem, type AssetType } from '../hooks/use-altfins';
+
+const exampleSymbols = { CRYPTO: 'BTC', STOCKS: 'NVDA', FOREX: 'FX_EURUSD' };
 
 // Helper Component for Buttons
 const ActionButton = ({ onClick, action, label, loading, colorClass }: { onClick: () => void, action: string, label: string, loading: string | null, colorClass: string }) => (
@@ -36,7 +38,12 @@ export function AltfinsControls() {
     const [currentPayload, setCurrentPayload] = useState<ScreenerPayload | null>(null);
     const [currentSignalPayload, setCurrentSignalPayload] = useState<SignalSearchPayload | null>(null);
     const [searchType, setSearchType] = useState<'screener' | 'signal' | null>(null);
-    const [signalSymbol, setSignalSymbol] = useState('ETC');
+    const [assetType, setAssetType] = useState<AssetType>('CRYPTO');
+    const [signalSymbol, setSignalSymbol] = useState(exampleSymbols.CRYPTO);
+    const marketFields = assetType === 'FOREX' ? ['HIGH', 'LOW'] : ['MARKET_CAP'];
+    const marketFilters = (minimumMarketCapValue = 5000000) => assetType === 'CRYPTO'
+        ? { assetType, minimumMarketCapValue, coinTypeFilter: 'REGULAR' }
+        : { assetType };
 
     const performSearch = async (payload: ScreenerPayload, actionId: string, page: number = 0) => {
         setLoadingAction(actionId);
@@ -141,7 +148,7 @@ export function AltfinsControls() {
 
     const handleStrongUpTrend = async () => {
         const payload: ScreenerPayload = {
-            displayType: ["SHORT_TERM_TREND", "MEDIUM_TERM_TREND", "LONG_TERM_TREND", "MARKET_CAP"],
+            displayType: ["SHORT_TERM_TREND", "MEDIUM_TERM_TREND", "LONG_TERM_TREND", ...marketFields],
             signalFilters: [
                 {
                     signalFilterType: "SHORT_TERM_TREND",
@@ -156,15 +163,14 @@ export function AltfinsControls() {
                     signalFilterValue: "STRONG_UP"
                 }
             ],
-            minimumMarketCapValue: 5000000,
-            coinTypeFilter: "REGULAR"
+            ...marketFilters()
         };
         await performSearch(payload, 'STRONG_UP', 0);
     };
 
     const handlePullback1WInUptrend = async () => {
         const payload: ScreenerPayload = {
-            displayType: ["RSI14", "PRICE_CHANGE_1W", "MEDIUM_TERM_TREND", "LONG_TERM_TREND", "MARKET_CAP"],
+            displayType: ["RSI14", "PRICE_CHANGE_1W", "MEDIUM_TERM_TREND", "LONG_TERM_TREND", ...marketFields],
             numericFilters: [
                 {
                     numericFilterType: "PRICE_CHANGE_1W",
@@ -185,15 +191,14 @@ export function AltfinsControls() {
                     signalFilterValue: "UP"
                 }
             ],
-            minimumMarketCapValue: 5000000,
-            coinTypeFilter: "REGULAR"
+            ...marketFilters()
         };
         await performSearch(payload, 'PULLBACK_1W_UPTREND', 0);
     };
 
     const handleMomentumUpTrendV1 = async () => {
         const payload: ScreenerPayload = {
-            displayType: ["MEDIUM_TERM_TREND", "MACD", "MACD_SIGNAL_LINE", "MARKET_CAP"],
+            displayType: ["MEDIUM_TERM_TREND", "MACD", "MACD_SIGNAL_LINE", ...marketFields],
             signalFilters: [
                 {
                     signalFilterType: "MEDIUM_TERM_TREND",
@@ -208,15 +213,14 @@ export function AltfinsControls() {
                 }
             ],
             macdFilter: "BUY",
-            minimumMarketCapValue: 5000000,
-            coinTypeFilter: "REGULAR"
+            ...marketFilters()
         };
         await performSearch(payload, 'MOMENTUM_UP_V1', 0);
     };
 
     const handleUpTrendFreshMomentum = async () => {
         const payload: ScreenerPayload = {
-            displayType: ["MEDIUM_TERM_TREND", "MACD", "MACD_SIGNAL_LINE", "MARKET_CAP"],
+            displayType: ["MEDIUM_TERM_TREND", "MACD", "MACD_SIGNAL_LINE", ...marketFields],
             signalFilters: [
                 {
                     signalFilterType: "MEDIUM_TERM_TREND",
@@ -225,25 +229,23 @@ export function AltfinsControls() {
             ],
             macdFilter: "SELL",
             macdHistogramFilter: "H2_UP",
-            minimumMarketCapValue: 5000000,
-            coinTypeFilter: "REGULAR"
+            ...marketFilters()
         };
         await performSearch(payload, 'UPTREND_FRESH_MOMENTUM', 0);
     };
 
     const handleNewLocalHigh = async () => {
         const payload: ScreenerPayload = {
-            displayType: ["PERFORMANCE", "MARKET_CAP", "IR_NEW_HIGH_CREATED"],
+            displayType: ["PERFORMANCE", ...marketFields, "IR_NEW_HIGH_CREATED"],
             newHighInLastPeriodFilter: "PERIODS_30",
-            minimumMarketCapValue: 5000000,
-            coinTypeFilter: "REGULAR"
+            ...marketFilters()
         };
         await performSearch(payload, 'NEW_LOCAL_HIGH', 0);
     };
 
     const handleBullishPriceSMA200 = async () => {
         const payload: ScreenerPayload = {
-            displayType: ["SMA200", "MARKET_CAP"],
+            displayType: ["SMA200", ...marketFields],
             crossAnalyticFilters: [
                 {
                     crossAnalyticFilterType: "X_LAST_PRICE_CROSS_SMA200",
@@ -257,38 +259,35 @@ export function AltfinsControls() {
                     analyticsComparisonsFilterValue: "ABOVE"
                 }
             ],
-            minimumMarketCapValue: 10000000,
-            coinTypeFilter: "REGULAR"
+            ...marketFilters(10000000)
         };
         await performSearch(payload, 'BULLISH_PRICE_SMA200', 0);
     };
 
     const handleDragonflyDoji = async () => {
         const payload: ScreenerPayload = {
-            displayType: ["MARKET_CAP"],
+            displayType: [...marketFields],
             candlestickPatternFilters: [
                 {
                     candlestickPatternFilterType: "CD_PERFECT_DRAGONFLY_DOJI",
                     candlestickLookBackIntervals: 2
                 }
             ],
-            minimumMarketCapValue: 5000000,
-            coinTypeFilter: "REGULAR"
+            ...marketFilters()
         };
         await performSearch(payload, 'DRAGONFLY_DOJI', 0);
     };
 
     const handleGravestoneDoji = async () => {
         const payload: ScreenerPayload = {
-            displayType: ["MARKET_CAP"],
+            displayType: [...marketFields],
             candlestickPatternFilters: [
                 {
                     candlestickPatternFilterType: "CD_PERFECT_GRAVESTONE_DOJI",
                     candlestickLookBackIntervals: 2
                 }
             ],
-            minimumMarketCapValue: 5000000,
-            coinTypeFilter: "REGULAR"
+            ...marketFilters()
         };
         await performSearch(payload, 'GRAVESTONE_DOJI', 0);
     };
@@ -300,15 +299,15 @@ export function AltfinsControls() {
         const now = new Date();
         const threeDaysAgo = new Date(now.getTime() - (3 * 24 * 60 * 60 * 1000));
 
+        const symbol = signalSymbol.trim().toUpperCase();
+        const pair = assetType === 'FOREX' && /^[A-Z]{3}\/?[A-Z]{3}$/.test(symbol)
+            ? 'FX_' + symbol.replace('/', '')
+            : symbol;
         const payload: SignalSearchPayload = {
-            signals: [
-                //"SIGNALS_SUMMARY_UNUSUAL_VOLUME_GAINERS_DECLINERS",
-                //"SIGNALS_SUMMARY_MA_RIBBON"
-            ],
-            symbols: [
-                signalSymbol.toUpperCase()
-            ],
-            trend: "BULLISH",
+            assetType,
+            signals: [],
+            symbols: pair ? [pair] : [],
+            signalDirection: 'BULLISH',
             fromDate: threeDaysAgo.toISOString(),
             toDate: now.toISOString()
         };
@@ -456,7 +455,7 @@ export function AltfinsControls() {
                                         </div>
                                         <div className="ml-4">
                                             <div className="text-sm font-bold text-zinc-900 dark:text-white">{item.symbol}</div>
-                                            <div className="text-xs text-zinc-500 dark:text-zinc-400">{item.name}</div>
+                                            <div className="text-xs text-zinc-500 dark:text-zinc-400">{item.name} · {item.assetType}</div>
                                         </div>
                                     </div>
                                 </td>
@@ -569,22 +568,23 @@ export function AltfinsControls() {
                             <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Asset</th>
                             <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Signal</th>
                             <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Time</th>
-                            <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Price</th>
-                            <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">24h Change</th>
+                            <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Signal price</th>
+                            <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Current price</th>
+                            <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Daily change</th>
                             <th scope="col" className="px-6 py-3 text-center text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Direction</th>
                         </tr>
                     </thead>
                     <tbody className="bg-white dark:bg-zinc-900 divide-y divide-zinc-200 dark:divide-zinc-800">
                         {data.map((item, idx) => {
-                            const priceChangeValue = parseFloat(item.priceChange?.replace('%', '') || '0');
-                            const isPositiveChange = priceChangeValue >= 0;
+                            const change = parseFloat(item.priceChange ?? '');
+                            const bullish = item.direction ? item.direction === 'BULLISH' : item.bullish;
 
                             return (
                                 <tr key={idx} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
                                     <td className="px-6 py-4 whitespace-nowrap">
                                         <div className="flex items-center">
                                             <div className="text-sm font-bold text-zinc-900 dark:text-white">{item.symbol}</div>
-                                            <span className="ml-2 text-xs text-zinc-500">{item.symbolName}</span>
+                                            <span className="ml-2 text-xs text-zinc-500">{item.symbolName} · {item.assetType}</span>
                                         </div>
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap">
@@ -596,18 +596,24 @@ export function AltfinsControls() {
                                         {timeAgo(item.timestamp)}
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm text-zinc-900 dark:text-zinc-100 font-mono">
-                                        ${item.lastPrice}
+                                        {item.eventDetails?.signalPrice ?? '-'}
+                                        {item.eventDetails?.levels?.map((level, index) => (
+                                            <div key={index} className="text-xs">{level.side} {level.price}</div>
+                                        ))}
                                     </td>
-                                    <td className={`px-6 py-4 whitespace-nowrap text-right text-sm font-bold ${isPositiveChange ? 'text-emerald-600' : 'text-rose-600'}`}>
-                                        {isPositiveChange ? '+' : ''}{item.priceChange}
+                                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm text-zinc-900 dark:text-zinc-100 font-mono">
+                                        {item.lastPrice ?? '-'}
+                                    </td>
+                                    <td className={`px-6 py-4 whitespace-nowrap text-right text-sm font-bold ${change > 0 ? 'text-emerald-700 dark:text-emerald-400' : change < 0 ? 'text-rose-700 dark:text-rose-400' : ''}`}>
+                                        {item.priceChange ?? '-'}
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap text-center">
-                                        {item.direction === 'BULLISH' ? (
-                                            <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400">
+                                        {bullish == null ? '-' : bullish ? (
+                                            <span role="img" aria-label="Bullish" className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400">
                                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
                                             </span>
                                         ) : (
-                                            <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-rose-100 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400">
+                                            <span role="img" aria-label="Bearish" className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-rose-100 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400">
                                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"></path></svg>
                                             </span>
                                         )}
@@ -643,16 +649,13 @@ export function AltfinsControls() {
             );
         }
 
-        if (result && typeof result === 'object' && 'content' in result) {
-            const content = result.content;
-            if (Array.isArray(content) && content[0] && typeof content[0] === 'object' && 'signalKey' in content[0]) {
-                return (
-                    <div className="flex flex-col">
-                        {renderSignalsTable(result)}
-                        {renderPagination()}
-                    </div>
-                );
-            }
+        if (searchType === 'signal') {
+            return (
+                <div className="flex flex-col">
+                    {renderSignalsTable(result)}
+                    {renderPagination()}
+                </div>
+            );
         }
 
         if (Array.isArray(result)) {
@@ -669,6 +672,25 @@ export function AltfinsControls() {
 
     return (
         <div className="space-y-8 animate-fade-in text-slate-800 dark:text-slate-100">
+            <label className="flex items-center gap-3 text-sm font-medium">
+                Market for presets and signals
+                <select
+                    value={assetType}
+                    disabled={loadingAction !== null}
+                    onChange={(event) => {
+                        const market = event.target.value as AssetType;
+                        setAssetType(market);
+                        setSignalSymbol(exampleSymbols[market]);
+                        setResult(null);
+                        setError(null);
+                    }}
+                    className="rounded-lg border border-zinc-300 bg-white px-3 py-2 dark:bg-zinc-900"
+                >
+                    <option value="CRYPTO">Crypto</option>
+                    <option value="STOCKS">Stocks</option>
+                    <option value="FOREX">Forex</option>
+                </select>
+            </label>
             {/* Control Panel */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
@@ -766,18 +788,18 @@ export function AltfinsControls() {
                                         value={signalSymbol}
                                         onChange={(e) => setSignalSymbol(e.target.value)}
                                         className="flex-1 px-3 py-2 text-sm border border-zinc-200 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all uppercase placeholder-zinc-400"
-                                        placeholder="e.g. BTC"
+                                        placeholder={exampleSymbols[assetType]}
                                     />
                                 </div>
                                 <ActionButton
                                     onClick={handleSearchSignals}
                                     action='SIGNAL_SEARCH'
-                                    label={`Search Signals (${signalSymbol || '...'})`}
+                                    label={`Search Signals (${signalSymbol.trim() || assetType})`}
                                     loading={loadingAction}
                                     colorClass="w-full bg-rose-600 hover:bg-rose-700 focus:ring-rose-500"
                                 />
                                 <p className="mt-2 text-xs text-zinc-500">
-                                    Find recent bullish signals for specific assets.
+                                    Find bullish signals from the last three days. Clear the symbol to search the selected market.
                                 </p>
                             </div>
 

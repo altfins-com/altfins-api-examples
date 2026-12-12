@@ -12,7 +12,7 @@ export async function exampleOhlcSnapshot(): Promise<void> {
     console.log('\n=== Example: OHLC Snapshot ===\n');
 
     const request: OhlcSnapshotRequest = {
-        symbols: ['BTC', 'ETH', 'SOL'],
+        symbols: ['BTC', 'NVDA', 'FX_EURUSD'],
         timeInterval: 'DAILY',
     };
 
@@ -21,13 +21,13 @@ export async function exampleOhlcSnapshot(): Promise<void> {
 
         console.log('Current OHLC Data:');
         data.forEach((item) => {
-            console.log(`\n${item.symbol}:`);
+            console.log(`\n${item.symbol} (${item.assetType}):`);
             console.log(`  Time: ${item.time}`);
-            console.log(`  Open: $${parseFloat(item.open).toLocaleString()}`);
-            console.log(`  High: $${parseFloat(item.high).toLocaleString()}`);
-            console.log(`  Low: $${parseFloat(item.low).toLocaleString()}`);
-            console.log(`  Close: $${parseFloat(item.close).toLocaleString()}`);
-            console.log(`  Volume: ${parseFloat(item.volume).toLocaleString()}`);
+            console.log(`  Open: ${item.open ?? '-'}`);
+            console.log(`  High: ${item.high ?? '-'}`);
+            console.log(`  Low: ${item.low ?? '-'}`);
+            console.log(`  Close: ${item.close ?? '-'}`);
+            console.log(`  Volume: ${item.volume ?? '-'}`);
         });
     } catch (error) {
         console.error('Error:', error);

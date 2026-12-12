@@ -1,15 +1,14 @@
-# Altfins API Example App
+# altFINS API example app
 
-This is a Next.js application that demonstrates how to interact with the Altfins API. It provides a user interface to search for cryptocurrency signals and screener data.
+Use this Next.js app to screen crypto, stocks and forex pairs and review bullish signals. The server sends the selected market to altFINS as the `assetType` query parameter.
 
-The application features a **modern and clean design** with an intuitive interface. It uses **styled buttons** for easy access to predefined screener presets and presents the search results in a **well-organized, responsive table**.
+## Search by market
 
-## Features
+1. Choose **Crypto**, **Stocks** or **Forex** above the screener presets. Changing markets clears the results and sets an example symbol.
+2. Run a preset such as **Strong UpTrend** or **Perfect Dragonfly**. Only crypto presets apply the coin type and minimum market cap filters. Forex results show highs and lows in place of market cap.
+3. Use **Search Signals** for a symbol such as `BTC`, `NVDA` or `EUR/USD`. The app sends `FX_EURUSD` for that pair. Clear the symbol to search the selected market. Pagination keeps the same filters.
 
-- **Screener Presets:** predefined scans for popular technical setups (e.g., Strong Uptrend, Golden Cross, RSI Oversold).
-- **Signal Search:** search for specific trading signals (e.g., Bullish/Bearish) for a given asset.
-- **Data Visualization:** results are displayed in a responsive table with key metrics like price, market cap, and trend indicators.
-- **Pagination:** support for navigating through large result sets.
+The signal search uses `signalDirection: "BULLISH"` over the past three days. Plans with delayed access exclude the latest 24 hours. **Signal price** and any matching support or resistance levels come from the saved event. **Current price** and **Daily change** show values at request time. A dash indicates missing data.
 
 ## Getting Started
 
@@ -22,18 +21,12 @@ Follow these steps to run the application locally.
 
 ### Installation
 
-1. Clone the repository:
-   ```bash
-   git clone <repository-url>
-   cd <project-directory>
-   ```
+From the repository root, run
 
-2. Install dependencies:
-   ```bash
-   npm install
-   # or
-   yarn install
-   ```
+```bash
+cd nextjs-app-example
+npm ci
+```
 
 ### Configuration
 

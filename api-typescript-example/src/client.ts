@@ -2,11 +2,13 @@
  * altFINS API Client
  * 
  * A TypeScript client for interacting with the altFINS Public API v2.
- * Documentation: https://altfins.com/crypto-market-and-analytical-data-api2/documentation/api/public-api
+ * Documentation: https://altfins.com/crypto-market-and-analytical-data-api/documentation/api/public-api
  */
 
 import {
   AltfinsApiConfig,
+  AssetFilter,
+  MarketQuery,
   PaginatedResponse,
   PaginationParams,
   Symbol,
@@ -31,7 +33,7 @@ import {
 /**
  * altFINS API Client class
  * 
- * Provides methods to interact with all altFINS Public API endpoints.
+ * Provides methods to interact with the altFINS Public API.
  */
 export class AltfinsApiClient {
   private readonly apiKey: string;
@@ -120,26 +122,22 @@ export class AltfinsApiClient {
   /**
    * Get Screener Market Data
    * 
-   * Filter and discover crypto assets using the same powerful logic as the altFINS platform screener.
+   * Filter crypto, stocks and forex pairs using the altFINS screener.
    * 
    * @param body - Screener filter criteria
-   * @param pagination - Pagination parameters
+   * @param query - Pagination and optional asset types
    * @returns Paginated screener data results
    */
   async getScreenerData(
     body: ScreenerDataRequest,
-    pagination?: PaginationParams
+    query?: MarketQuery
   ): Promise<PaginatedResponse<ScreenerDataItem>> {
     return this.request<PaginatedResponse<ScreenerDataItem>>(
       'POST',
       '/api/v2/public/screener-data/search-requests',
       {
         body,
-        params: {
-          page: pagination?.page,
-          size: pagination?.size,
-          sort: pagination?.sort,
-        },
+        params: { ...query },
       }
     );
   }
@@ -168,14 +166,14 @@ export class AltfinsApiClient {
    * Retrieves current market data for specified symbols.
    * If symbols array is empty, returns snapshot for all available symbols.
    * 
-   * @param body - Snapshot request parameters
+   * @param query - Snapshot request parameters
    * @returns Array of OHLC data
    */
-  async getOhlcSnapshot(body: OhlcSnapshotRequest): Promise<OhlcData[]> {
+  async getOhlcSnapshot(query: OhlcSnapshotRequest): Promise<OhlcData[]> {
     return this.request<OhlcData[]>(
-      'POST',
+      'GET',
       '/api/v2/public/ohlcv/snapshot-requests',
-      { body }
+      { params: { ...query, symbols: query.symbols?.join(',') } }
     );
   }
 
@@ -186,23 +184,19 @@ export class AltfinsApiClient {
    * within a defined date range and interval.
    * 
    * @param body - History request parameters
-   * @param pagination - Pagination parameters
+   * @param query - Pagination and optional asset types
    * @returns Paginated OHLC data
    */
   async getOhlcHistory(
     body: OhlcHistoryRequest,
-    pagination?: PaginationParams
+    query?: MarketQuery
   ): Promise<PaginatedResponse<OhlcData>> {
     return this.request<PaginatedResponse<OhlcData>>(
       'POST',
       '/api/v2/public/ohlcv/history-requests',
       {
         body,
-        params: {
-          page: pagination?.page,
-          size: pagination?.size,
-          sort: pagination?.sort,
-        },
+        params: { ...query },
       }
     );
   }
@@ -214,26 +208,26 @@ export class AltfinsApiClient {
   /**
    * Get Historical Analytics Data
    * 
-   * Retrieves historical analytics data for a specific cryptocurrency symbol.
+   * Retrieves historical analytics data for a specific symbol.
    * 
    * @param body - Analytics search parameters
-   * @param pagination - Pagination parameters
+   * @param query - Pagination and optional asset types
    * @returns Paginated analytics data
    */
   async getAnalyticsHistory(
     body: AnalyticsSearchRequest,
-    pagination?: PaginationParams
+    query?: MarketQuery
   ): Promise<PaginatedResponse<AnalyticsDataItem>> {
+    const ids = Array.isArray(body.analyticsType) ? body.analyticsType : [body.analyticsType];
+    if (ids.length < 1 || ids.length > 20 || ids.some(id => !id.trim())) {
+      throw new Error('Provide 1 to 20 analytics type IDs.');
+    }
     return this.request<PaginatedResponse<AnalyticsDataItem>>(
       'POST',
       '/api/v2/public/analytics/search-requests',
       {
         body,
-        params: {
-          page: pagination?.page,
-          size: pagination?.size,
-          sort: pagination?.sort,
-        },
+        params: { ...query },
       }
     );
   }
@@ -297,23 +291,20 @@ export class AltfinsApiClient {
    * within a specified time frame.
    * 
    * @param body - Signals feed filter criteria
-   * @param pagination - Pagination parameters
+   * @param query - Pagination and optional asset types
    * @returns Paginated signals data
    */
   async getSignalsFeed(
     body: SignalsFeedRequest,
-    pagination?: PaginationParams
+    query?: MarketQuery
   ): Promise<PaginatedResponse<SignalDataItem>> {
+    const { direction, signalDirection = direction, ...filters } = body;
     return this.request<PaginatedResponse<SignalDataItem>>(
       'POST',
       '/api/v2/public/signals-feed/search-requests',
       {
-        body,
-        params: {
-          page: pagination?.page,
-          size: pagination?.size,
-          sort: pagination?.sort,
-        },
+        body: { ...filters, signalDirection },
+        params: { ...query },
       }
     );
   }
@@ -393,14 +384,15 @@ export class AltfinsApiClient {
   /**
    * Get Available Symbols
    * 
-   * Returns all possible symbols (coin ids) used by other endpoints.
+   * Request FOREX explicitly to list currency pairs.
    * 
    * @returns Array of symbols
    */
-  async getSymbols(): Promise<Symbol[]> {
+  async getSymbols(assetType?: AssetFilter): Promise<Symbol[]> {
     return this.request<Symbol[]>(
       'GET',
-      '/api/v2/public/symbols'
+      '/api/v2/public/symbols',
+      { params: { assetType } }
     );
   }
 
@@ -426,10 +418,11 @@ export class AltfinsApiClient {
    * @returns Number of available permits
    */
   async getMonthlyAvailablePermits(): Promise<number> {
-    return this.request<number>(
+    const result = await this.request<number | { monthlyAvailablePermits: number }>(
       'GET',
       '/api/v2/public/monthly-available-permits'
     );
+    return typeof result === 'number' ? result : result.monthlyAvailablePermits;
   }
 
   /**

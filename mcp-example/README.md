@@ -2,7 +2,7 @@
 
 Connect to the [altFINS MCP Server](https://mcp.altfins.com/mcp) programmatically using Python, TypeScript, or Java (LangChain4j).
 
-These examples demonstrate how to connect to the altFINS MCP Server, discover available tools, and call them to retrieve real-time crypto market data, technical analysis, news, and more.
+These examples use MCP tools to retrieve market data for crypto, stocks and forex. Check `list_tools` for the schemas available to your client.
 
 ## Prerequisites
 
@@ -59,6 +59,7 @@ async def main():
                     "sortField": "MARKET_CAP",
                     "sortDirection": "DESC",
                     "displayTypes": ["MARKET_CAP", "RSI14", "SHORT_TERM_TREND"],
+                    "assetType": ["CRYPTO"],
                     "coinTypeFilter": "REGULAR",
                 },
             )
@@ -200,6 +201,7 @@ async function main() {
       size: 10,
       sortField: "MARKET_CAP",
       sortDirection: "DESC",
+      assetType: ["CRYPTO"],
       coinTypeFilter: "REGULAR",
       numericFilters: [
         { numericFilterType: "RSI14", gteFilter: 0, lteFilter: 30 },
@@ -493,15 +495,37 @@ public class AltFinsDirectToolCall {
 
 ## Available MCP Tools
 
-Once connected, the following tools are available:
+Use an array for the MCP `assetType` argument. Pass `["CRYPTO"]` for a token whose ticker also names a stock. Use `symbols_getAvailableSymbols` with `{"assetType":["FOREX"]}` to discover forex pairs.
+
+After connecting the TypeScript client, request several indicators for each completed stock candle.
+
+```typescript
+const history = await client.callTool({
+  name: "analytics_getHistoryData",
+  arguments: {
+    symbol: "NVDA",
+    assetType: ["STOCKS"],
+    analyticsType: ["RSI14", "CD_HAMMER", "SUPPORT_RESISTANCE"],
+    timeInterval: "DAILY",
+    size: 5,
+  },
+});
+console.log(history.content);
+```
+
+The live tool list includes the following operations.
 
 | Tool | Description |
 |------|-------------|
-| `screener_getAltfinsScreenerData` | Screen and filter crypto assets by technical indicators, trends, patterns, categories, exchanges |
+| `symbols_getAvailableSymbols` | Find symbols by market and search text |
+| `screener_getAltfinsScreenerData` | Screen crypto, stocks and forex by technical indicators, trends and patterns |
+| `screener_getPresetFilterTypes` | List available screener presets |
+| `screener_getAltfinsScreenerDataByPresetFilter` | Apply a named preset to selected markets |
+| `signal_feed_data` | Search signals by market, symbols, signal keys and direction |
 | `technicalAnalysis_getTechnicalAnalysisData` | Get curated trade setups and professional analyst views |
 | `ohlc_getLatestData` | Get latest OHLCV price candles for one or more symbols |
 | `ohlc_getHistoryData` | Get historical OHLCV candle data over a time range |
-| `analytics_getHistoryData` | Get historical time-series data for any technical indicator |
+| `analytics_getHistoryData` | Get history for 1 to 20 indicators per candle |
 | `analytics_getAllLatestHistoryData` | Get the most recent value of a specific indicator |
 | `analytics_getAnalyticsTypes` | List all available analytics types |
 | `screener_getAltfinsScreenerDataTypes` | List all available screener filter/display types |

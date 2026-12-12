@@ -4,7 +4,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { altfinsService, type ScreenerPayload, type SignalSearchPayload } from '@/lib/services/altfins';
+import { altfinsService, assetTypes, type ScreenerPayload, type SignalSearchPayload } from '@/lib/services/altfins';
 
 export async function GET(request: NextRequest) {
   try {
@@ -46,30 +46,19 @@ export async function POST(request: NextRequest) {
 
     console.log(`[API Route] POST /${endpoint || 'unknown'}`);
 
-    if (endpoint === 'screener-data/search-requests') {
+    if (endpoint === 'screener-data/search-requests' || endpoint === 'signals-feed/search-requests') {
       const page = searchParams.get('page') ? Number(searchParams.get('page')) : undefined;
       const size = searchParams.get('size') ? Number(searchParams.get('size')) : undefined;
       const sort = searchParams.get('sort') || undefined;
 
       const body = await request.json();
-      const result = await altfinsService.searchScreenerData(body as ScreenerPayload, page, size, sort);
-
-      if (!result.success) {
-        return NextResponse.json(
-          { error: result.error, details: result.details },
-          { status: 500 }
-        );
+      if (!body || typeof body !== 'object' || Array.isArray(body) ||
+          (body.assetType !== undefined && !assetTypes.includes(body.assetType))) {
+        return NextResponse.json({ error: 'Expected a search object with an optional CRYPTO, STOCKS or FOREX assetType.' }, { status: 400 });
       }
-      return NextResponse.json(result.data);
-    }
-
-    if (endpoint === 'signals-feed/search-requests') {
-      const page = searchParams.get('page') ? Number(searchParams.get('page')) : undefined;
-      const size = searchParams.get('size') ? Number(searchParams.get('size')) : undefined;
-      const sort = searchParams.get('sort') || undefined;
-
-      const body = await request.json();
-      const result = await altfinsService.searchSignals(body as SignalSearchPayload, page, size, sort);
+      const result = endpoint === 'screener-data/search-requests'
+        ? await altfinsService.searchScreenerData(body as ScreenerPayload, page, size, sort)
+        : await altfinsService.searchSignals(body as SignalSearchPayload, page, size, sort);
 
       if (!result.success) {
         return NextResponse.json(

@@ -1,27 +1,19 @@
 # altFINS API TypeScript Examples
 
-A comprehensive TypeScript SDK and examples for the [altFINS Public API v2](https://altfins.com/crypto-market-and-analytical-data-api2/documentation/api/public-api).
-
-## Overview
-
-This package provides a fully-typed TypeScript client for interacting with the altFINS cryptocurrency analytics API. The API offers access to market data, technical indicators, trading signals, and news summaries for over 3,000 cryptocurrencies.
-
-## Features
-
-- **Complete Type Definitions**: Full TypeScript types for all API endpoints, requests, and responses
-- **API Client Class**: A clean, promise-based client with built-in error handling
-- **Comprehensive Examples**: Working examples for every endpoint
-- **Zero Dependencies**: Uses only native `fetch` API (Node.js 18+)
+Run examples against the [altFINS Public API v2](https://altfins.com/crypto-market-and-analytical-data-api/documentation/api/public-api) for crypto, stocks and forex. The TypeScript client uses native `fetch` in Node.js 18 or later.
 
 ## Installation
 
-```bash
-# Clone or copy the files
-npm install
+From the repository root, install the development dependencies, build the client and run the offline tests.
 
-# Build the TypeScript files
+```bash
+cd api-typescript-example
+npm ci
 npm run build
+npm test
 ```
+
+Set `ALTFINS_API_KEY` through your shell or secret manager for live requests. Run `npm start` and choose example 5 for a mixed-market snapshot or example 8 for three indicators per candle.
 
 ## Quick Start
 
@@ -33,20 +25,24 @@ const client = new AltfinsApiClient({
   apiKey: process.env.ALTFINS_API_KEY ?? '',
 });
 
-// Get current prices for BTC and ETH
+// Request the latest daily candle for each market
 const snapshot = await client.getOhlcSnapshot({
-  symbols: ['BTC', 'ETH'],
+  symbols: ['BTC', 'NVDA', 'FX_EURUSD'],
   timeInterval: 'DAILY',
 });
 
 console.log(snapshot);
 ```
 
+The client sends [snapshots](https://altfins.com/crypto-market-and-analytical-data-api/documentation/api/get-snapshot) as GET requests with comma-separated symbols. Use `FX_EURUSD` for EUR/USD. The live REST API can reject a slash-form pair even when the documentation shows it.
+
+For a ticker shared by a stock and a token, specify the market explicitly. Use `assetType: 'CRYPTO'` for the token. To request several markets, pass an array such as `assetType: ['STOCKS', 'FOREX']`. The client sends each value as an `assetType` query parameter. For paginated requests, pass the market alongside `page` and `size` in the second argument.
+
 ## API Endpoints
 
 ### 1. Screener Data
 
-Filter and discover crypto assets using powerful screening logic.
+Screener filters are arrays. For example, put the RSI limit in `numericFilters` and trend conditions in `signalFilters`.
 
 ```typescript
 // Get screener data with filters
@@ -54,10 +50,10 @@ const screenerData = await client.getScreenerData({
   symbols: ['BTC', 'ETH'],
   timeInterval: 'DAILY',
   displayType: ['PERFORMANCE', 'RSI14', 'SMA50', 'MARKET_CAP'],
-  numericFilterType: 'RSI14',
-  lteFilter: 30, // RSI below 30 (oversold)
+  numericFilters: [{ numericFilterType: 'RSI14', lteFilter: 30 }],
   minimumMarketCapValue: 100000000,
 }, {
+  assetType: 'CRYPTO',
   page: 0,
   size: 20,
 });
@@ -68,43 +64,43 @@ const valueTypes = await client.getScreenerValueTypes();
 
 ### 2. OHLC Data
 
-Access current and historical price data.
+Snapshots may include an open candle. Historical requests return completed candles, with a maximum page size of 1,000.
 
 ```typescript
-// Get current OHLC snapshot
-const snapshot = await client.getOhlcSnapshot({
-  symbols: ['BTC', 'ETH', 'SOL'],
-  timeInterval: 'DAILY',
-});
-
-// Get historical OHLC data
 const history = await client.getOhlcHistory({
-  symbol: 'BTC',
+  symbol: 'FX_EURUSD',
   timeInterval: 'DAILY',
-  from: '2024-01-01T00:00:00Z',
-  to: '2024-01-31T23:59:59Z',
 }, {
+  assetType: 'FOREX',
   page: 0,
-  size: 100,
+  size: 10,
+  sort: ['time,DESC'],
 });
 ```
 
 ### 3. Analytics
 
-Access 150+ technical indicators and analytics.
+Request a single ID such as `'RSI14'` or an array of 1 to 20 IDs. [Analytics history](https://altfins.com/crypto-market-and-analytical-data-api/documentation/api/search-2) returns an `analytics` array on each completed candle, even for one indicator. Use `value` for the formatted label and `rawValue` for a stored decimal string. A missing indicator has only its ID and name. Support and resistance entries carry levels whose prices can be null.
+
+The API charges one credit for each started block of 100 requested values (page size × number of indicators). A page of 5 candles with 3 indicators costs 1 credit. The maximum page size is 1,000.
 
 ```typescript
-// Get RSI history
-const rsiData = await client.getAnalyticsHistory({
-  symbol: 'BTC',
+const analyticTypes = await client.getAnalyticTypes(); // { id, name }[]
+const analyticsHistory = await client.getAnalyticsHistory({
+  symbol: 'NVDA',
   timeInterval: 'DAILY',
-  analyticsType: 'RSI14',
-  from: '2024-01-01T00:00:00Z',
-  to: '2024-01-31T23:59:59Z',
-});
+  analyticsType: ['RSI14', 'CD_HAMMER', 'SUPPORT_RESISTANCE'],
+}, { assetType: 'STOCKS', size: 5 });
 
-// Get available analytic types
-const analyticTypes = await client.getAnalyticTypes();
+for (const candle of analyticsHistory.content) {
+  for (const indicator of candle.analytics) {
+    if (indicator.candleEnd) {
+      console.log(indicator.candleEnd, indicator.supports, indicator.resistances);
+    } else {
+      console.log(candle.time, indicator.id, indicator.value ?? '-', indicator.rawValue ?? '-');
+    }
+  }
+}
 ```
 
 ### 4. Technical Analysis
@@ -126,18 +122,20 @@ const btcAnalysis = await client.getTechnicalAnalysis({
 
 ### 5. Signals Feed
 
-Get trading signals generated by the platform.
+Use `signalDirection` to filter the [signal feed](https://altfins.com/crypto-market-and-analytical-data-api/documentation/api/get-data). The SDK also accepts the old `direction` option. The saved event price and levels can be absent, especially on older rows. Current market fields can be null or `"-"`.
 
 ```typescript
-// Get bullish signals
 const signals = await client.getSignalsFeed({
-  coins: ['BTC', 'ETH'],
-  direction: 'BULLISH',
-  fromDate: '2024-01-01T00:00:00Z',
-  toDate: '2024-01-31T23:59:59Z',
-});
+  symbols: ['BTC', 'ETH'],
+  signalDirection: 'BULLISH',
+  signals: [],
+}, { assetType: 'CRYPTO', size: 10 });
 
-// Get available signal keys
+for (const item of signals.content) {
+  console.log(item.symbol, item.eventDetails?.signalPrice ?? '-', item.lastPrice ?? '-');
+  console.log(item.eventDetails?.levels ?? []);
+}
+
 const signalKeys = await client.getSignalKeys();
 ```
 
@@ -148,18 +146,21 @@ Access NLP-processed news summaries.
 ```typescript
 // Get recent news
 const news = await client.getNewsSummary({
-  fromDate: '2024-01-01T00:00:00Z',
-  toDate: '2024-01-02T00:00:00Z',
+  fromDate: new Date(Date.now() - 86400000).toISOString(),
+  toDate: new Date().toISOString(),
 }, {
   page: 0,
   size: 10,
 });
 
-// Find specific news item
-const newsItem = await client.findNewsSummary({
-  MessageId: 12345,
-  SourceId: 1,
-});
+const first = news.content[0];
+if (first) {
+  const newsItem = await client.findNewsSummary({
+    MessageId: first.messageId,
+    SourceId: first.sourceId,
+  });
+  console.log(newsItem.title);
+}
 ```
 
 ### 7. Common Enums
@@ -167,8 +168,9 @@ const newsItem = await client.findNewsSummary({
 Access reference data and rate limit information.
 
 ```typescript
-// Get all available symbols
-const symbols = await client.getSymbols();
+// The unfiltered catalogue can omit forex pairs.
+const pairs = await client.getSymbols('FOREX');
+for (const pair of pairs) console.log(pair.symbol, pair.name, pair.assetType);
 
 // Get available time intervals
 const intervals = await client.getIntervals();
@@ -180,17 +182,18 @@ const availablePermits = await client.getAvailablePermits();
 
 ## Type Definitions
 
-The SDK includes comprehensive TypeScript types:
+Common types used by the examples
 
 | Type | Description |
 |------|-------------|
 | `TimeInterval` | Time intervals: MINUTES15, HOURLY, HOURS4, HOURS12, DAILY |
 | `TrendDirection` | BULLISH or BEARISH |
-| `ScreenerDisplayType` | 50+ display types for screener data |
+| `AssetType` | CRYPTO, STOCKS or FOREX |
+| `ScreenerDisplayType` | Common screener display types |
 | `SignalFilterType` | SHORT_TERM_TREND, MEDIUM_TERM_TREND, LONG_TERM_TREND |
 | `PaginatedResponse<T>` | Generic paginated response wrapper |
 | `OhlcData` | OHLC candlestick data |
-| `AnalyticsDataItem` | Analytics data point |
+| `AnalyticsDataItem` | Candle with an array of analytics entries |
 | `SignalDataItem` | Trading signal data |
 | `NewsSummaryItem` | News summary data |
 
@@ -216,6 +219,8 @@ The API has rate limits based on your subscription plan. Check your available pe
 ```typescript
 const permits = await client.getMonthlyAvailablePermits();
 console.log(`Monthly permits remaining: ${permits}`);
+const quotas = await client.getAllAvailablePermits();
+console.log(quotas.monthlyAvailableAiTradeSetupPrompts);
 ```
 
 ## Error Handling
@@ -255,32 +260,13 @@ altfins-api-examples/
 └── README.md
 ```
 
-## Running Examples
-
-The project now includes an interactive runner that allows you to easily select and execute specific examples.
-
-```bash
-# Supply ALTFINS_API_KEY through your shell or secret manager.
-
-# Run the interactive example runner
-npm start
-```
-
-This will display a menu where you can choose which example to run by entering its number.
-
-To run all examples sequentially (traditional mode), you can modify `package.json` to point `start` back to `src/examples.ts` or run:
-
-```bash
-npx ts-node src/examples.ts
-```
-
 ## API Reference
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/api/v2/public/screener-data/search-requests` | POST | Filter crypto assets |
+| `/api/v2/public/screener-data/search-requests` | POST | Screen crypto, stocks and forex |
 | `/api/v2/public/screener-data/value-types` | GET | Get available value types |
-| `/api/v2/public/ohlcv/snapshot-requests` | POST | Get current OHLC data |
+| `/api/v2/public/ohlcv/snapshot-requests` | GET | Get current OHLC data |
 | `/api/v2/public/ohlcv/history-requests` | POST | Get historical OHLC data |
 | `/api/v2/public/analytics/search-requests` | POST | Get analytics history |
 | `/api/v2/public/analytics/types` | GET | Get analytic types |
@@ -302,5 +288,4 @@ MIT License
 ## Links
 
 - [altFINS Platform](https://altfins.com)
-- [API Documentation](https://altfins.com/crypto-market-and-analytical-data-api2/documentation/api/public-api)
-- [API Pricing](https://altfins.com/crypto-market-and-analytical-data-api2/documentation/api/pricing)
+- [API Documentation](https://altfins.com/crypto-market-and-analytical-data-api/documentation/api/public-api)

@@ -25,7 +25,7 @@
               }
             },
             "url": {
-              "raw": "https://altfins.com/api/v2/public/screener-data/search-requests",
+              "raw": "https://altfins.com/api/v2/public/screener-data/search-requests?assetType=CRYPTO",
               "protocol": "https",
               "host": [
                 "altfins",
@@ -37,6 +37,12 @@
                 "public",
                 "screener-data",
                 "search-requests"
+              ],
+              "query": [
+                {
+                  "key": "assetType",
+                  "value": "CRYPTO"
+                }
               ]
             }
           },
@@ -74,19 +80,10 @@
         {
           "name": "Get Data",
           "request": {
-            "method": "POST",
+            "method": "GET",
             "header": [],
-            "body": {
-              "mode": "raw",
-              "raw": "{\r\n    \"symbols\": [\r\n    \"BTC\"\r\n  ],\r\n  \"timeInterval\": \"DAILY\"\r\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
             "url": {
-              "raw": "https://altfins.com/api/v2/public/ohlcv/snapshot-requests",
+              "raw": "https://altfins.com/api/v2/public/ohlcv/snapshot-requests?symbols=BTC,NVDA,FX_EURUSD&timeInterval=DAILY",
               "protocol": "https",
               "host": [
                 "altfins",
@@ -98,6 +95,16 @@
                 "public",
                 "ohlcv",
                 "snapshot-requests"
+              ],
+              "query": [
+                {
+                  "key": "symbols",
+                  "value": "BTC,NVDA,FX_EURUSD"
+                },
+                {
+                  "key": "timeInterval",
+                  "value": "DAILY"
+                }
               ]
             }
           },
@@ -110,7 +117,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"symbol\": \"BTC\",\r\n  \"timeInterval\": \"DAILY\",\r\n  \"from\": \"2024-07-29T15:51:28.071Z\",\r\n  \"to\": \"2024-07-29T15:51:28.071Z\"\r\n}",
+              "raw": "{\r\n  \"symbol\": \"FX_EURUSD\",\r\n  \"timeInterval\": \"DAILY\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -118,7 +125,7 @@
               }
             },
             "url": {
-              "raw": "https://altfins.com/api/v2/public/ohlcv/snapshot-requests",
+              "raw": "https://altfins.com/api/v2/public/ohlcv/history-requests?assetType=FOREX&size=5",
               "protocol": "https",
               "host": [
                 "altfins",
@@ -129,7 +136,17 @@
                 "v2",
                 "public",
                 "ohlcv",
-                "snapshot-requests"
+                "history-requests"
+              ],
+              "query": [
+                {
+                  "key": "assetType",
+                  "value": "FOREX"
+                },
+                {
+                  "key": "size",
+                  "value": "5"
+                }
               ]
             }
           },
@@ -148,7 +165,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"symbol\": \"BTC\",\r\n    \"timeInterval\": \"DAILY\",\r\n    \"analyticsType\": \"SMA10\",\r\n    \"from\": \"2026-01-01T00:00:00.000Z\",\r\n    \"to\": \"2026-01-08T00:00:00.000Z\"\r\n}",
+              "raw": "{\r\n  \"symbol\": \"NVDA\",\r\n  \"timeInterval\": \"DAILY\",\r\n  \"analyticsType\": [\r\n    \"RSI14\",\r\n    \"CD_HAMMER\",\r\n    \"SUPPORT_RESISTANCE\"\r\n  ]\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -156,7 +173,7 @@
               }
             },
             "url": {
-              "raw": "https://altfins.com/api/v2/public/analytics/search-requests",
+              "raw": "https://altfins.com/api/v2/public/analytics/search-requests?assetType=STOCKS&size=5",
               "protocol": "https",
               "host": [
                 "altfins",
@@ -168,6 +185,16 @@
                 "public",
                 "analytics",
                 "search-requests"
+              ],
+              "query": [
+                {
+                  "key": "assetType",
+                  "value": "STOCKS"
+                },
+                {
+                  "key": "size",
+                  "value": "5"
+                }
               ]
             }
           },
@@ -238,7 +265,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"signals\": [],\r\n    \"direction\": \"BULLISH\",\r\n    \"symbols\": [\r\n        \"BTC\", \"ETH\", \"ETC\", \"XRP\", \"LTC\", \"ADA\", \"SOL\", \"DOGE\", \"TRX\", \"BNB\"\r\n    ]\r\n}",
+              "raw": "{\r\n  \"signals\": [],\r\n  \"signalDirection\": \"BULLISH\",\r\n  \"symbols\": [\r\n    \"BTC\",\r\n    \"ETH\"\r\n  ]\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -246,7 +273,7 @@
               }
             },
             "url": {
-              "raw": "https://altfins.com/api/v2/public/signals-feed/search-requests",
+              "raw": "https://altfins.com/api/v2/public/signals-feed/search-requests?assetType=CRYPTO",
               "protocol": "https",
               "host": [
                 "altfins",
@@ -258,6 +285,12 @@
                 "public",
                 "signals-feed",
                 "search-requests"
+              ],
+              "query": [
+                {
+                  "key": "assetType",
+                  "value": "CRYPTO"
+                }
               ]
             }
           },
@@ -333,7 +366,7 @@
     "apikey": [
       {
         "key": "value",
-        "value": "",
+        "value": "{{ALTFINS_API_KEY}}",
         "type": "string"
       },
       {

@@ -5,19 +5,19 @@ import { client } from '../api-client';
 // ============================================================================
 
 /**
- * Example: Get all available symbols
+ * Example: Get available forex symbols
  */
 export async function exampleGetSymbols(): Promise<void> {
     console.log('\n=== Example: Get Available Symbols ===\n');
 
     try {
-        const symbols = await client.getSymbols();
+        const symbols = await client.getSymbols('FOREX');
 
         console.log(`Found ${symbols.length} symbols:\n`);
 
         // Show first 20 symbols
         symbols.slice(0, 20).forEach((symbol) => {
-            console.log(`  ${symbol.name}: ${symbol.friendlyName}`);
+            console.log(`  ${symbol.symbol} (${symbol.assetType}): ${symbol.name}`);
         });
 
         if (symbols.length > 20) {
